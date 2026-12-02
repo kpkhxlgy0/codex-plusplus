@@ -18,7 +18,7 @@ function source(root: string): void {
   writeFileSync(join(root, "package-lock.json"), "original lockfile\n");
 }
 
-type Call = { kind: string; cwd: string; arguments: string[] };
+type Call = { kind: string; cwd: string; arguments: string[]; npmUpdateNotifier: string };
 
 function fixture(t: TestContext) {
   const root = realpathSync.native(mkdtempSync(join(tmpdir(), "codexpp-bootstrap-ps1-")));
@@ -35,7 +35,7 @@ $ErrorActionPreference = 'Stop'
 $config = [IO.File]::ReadAllText($ConfigPath) | ConvertFrom-Json
 $global:bootstrapAllowedRoots = @($config.root)
 function Log-Call($kind, $arguments) {
-  $record = @{kind=$kind; cwd=(Get-Location).Path; arguments=@($arguments)} | ConvertTo-Json -Compress
+  $record = @{kind=$kind; cwd=(Get-Location).Path; arguments=@($arguments); npmUpdateNotifier=$env:npm_config_update_notifier} | ConvertTo-Json -Compress
   [IO.File]::AppendAllText($config.trace, $record + [Environment]::NewLine)
 }
 function Check-FixturePath($value) {
@@ -58,12 +58,14 @@ function global:Remove-Item {
   Microsoft.PowerShell.Management\Remove-Item @PSBoundParameters
 }
 function global:node {
-  if ($args[0] -eq '-p') { $global:LASTEXITCODE=0; '22'; return }
+  if ($args[0] -eq '-p') { $global:LASTEXITCODE=0; $config.nodeMajor; return }
+  if ($args[0] -eq '-v') { "v$($config.nodeMajor).0.0"; return }
   Log-Call 'node' $args
   $global:LASTEXITCODE=0
 }
 function global:npm.cmd {
   Log-Call 'npm' $args
+  [Console]::Error.WriteLine('npm warn fixture dependency warning')
   if ($args[0] -eq 'ci' -and $config.failCi) { $global:LASTEXITCODE=1; return }
   if ($args[0] -eq 'run' -and $args[1] -eq 'build') {
     New-Item -ItemType Directory -Path 'packages/installer/dist' -Force | Out-Null
@@ -115,17 +117,18 @@ try {
   });
   return {
     root, checkout,
-    run(options: { online?: boolean; target?: string; cwd?: string; failCi?: boolean; arguments?: string[]; tempDir?: string } = {}) {
+    run(options: { online?: boolean; target?: string; cwd?: string; failCi?: boolean; arguments?: string[]; tempDir?: string; nodeMajor?: number } = {}) {
       if (options.tempDir) {
         expectedTempRoot = realpathSync.native(options.tempDir);
         assert.ok(expectedTempRoot.startsWith(root + "\\"), "temporary override must belong to this fixture");
       }
       const config = join(root, "config.json");
       writeFileSync(config, JSON.stringify({ root, trace, script: join(checkout, "install.ps1"),
-        online: options.online ?? false, failCi: options.failCi ?? false, arguments: options.arguments ?? [] }));
+        online: options.online ?? false, failCi: options.failCi ?? false, arguments: options.arguments ?? [], nodeMajor: options.nodeMajor ?? 24 }));
       const result = spawnSync(shell, ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", harness, config], {
         cwd: options.cwd ?? root, encoding: "utf8", timeout: 20_000,
         env: { ...process.env, CODEX_PLUSPLUS_SOURCE_DIR: options.target ?? join(root, "installed source"),
+          npm_config_update_notifier: "true",
           ...(options.tempDir ? { TEMP: options.tempDir, TMP: options.tempDir } : {}) },
       });
       assert.ifError(result.error);
@@ -145,12 +148,22 @@ test("PowerShell file invocation builds its local source from another working di
   assert.equal(result.calls.filter(c => c.kind === "download").length, 0);
   assert.deepEqual(result.calls.filter(c => c.kind === "npm").map(c => c.arguments[0]), ["ci", "run"]);
   assert.ok(result.calls.filter(c => c.kind === "npm").every(c => c.cwd === f.checkout));
+  assert.ok(result.calls.filter(c => c.kind === "npm").every(c => c.npmUpdateNotifier === "false"));
+  assert.match(result.stderr, /npm warn fixture dependency warning/);
+  assert.equal(result.calls.find(c => c.kind === "node")?.npmUpdateNotifier, "true");
   assert.deepEqual(result.calls.find(c => c.kind === "node")?.arguments,
     [join(f.checkout, "packages/installer/dist/cli.js"), "install", "--quiet", "--app", "C:\\Example App"]);
   assert.equal(readFileSync(join(f.checkout, "dirty.txt"), "utf8"), "uncommitted work");
   assert.equal(readFileSync(join(f.checkout, "package-lock.json"), "utf8"), "original lockfile\n");
   assert.ok(existsSync(join(target, ".git")));
   assert.equal(existsSync(target + ".previous"), false);
+});
+
+test("PowerShell rejects Node.js 23 before installing dependencies", { skip: !windows }, t => {
+  const result = fixture(t).run({ nodeMajor: 23 });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Node\.js 24\+ is required.*v23\.0\.0/);
+  assert.deepEqual(result.calls, []);
 });
 
 test("PowerShell local installer preserves the caller directory for a relative app override", { skip: !windows }, t => {

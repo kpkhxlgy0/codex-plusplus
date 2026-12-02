@@ -370,11 +370,21 @@ function run(command: string, args: string[], cwd: string, opts: RunOptions = {}
 }
 
 function runMaybe(command: string, args: string[], cwd: string, opts: RunOptions = {}): CommandResult {
-  const result = spawnSync(command, args, {
+  const env = command === npmCommand() ? npmBuildEnvironment() : undefined;
+  const windowsNpm = process.platform === "win32" && env !== undefined;
+  let executable = command;
+  let argv = args;
+  if (windowsNpm) {
+    // Only the fixed npm install and build steps use cmd. Repair uses native argv.
+    executable = process.env.ComSpec || "cmd.exe";
+    argv = ["/d", "/v:off", "/s", "/c", "npm.cmd", ...args];
+  }
+  const result = spawnSync(executable, argv, {
     cwd,
+    env,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
-    shell: process.platform === "win32",
+    windowsVerbatimArguments: windowsNpm,
   });
   const stdout = String(result.stdout ?? "");
   const stderr = String(result.stderr ?? "");
@@ -389,6 +399,13 @@ function runMaybe(command: string, args: string[], cwd: string, opts: RunOptions
     stderr,
     error: result.error,
   };
+}
+
+function npmBuildEnvironment(): NodeJS.ProcessEnv {
+  const notifierKey = "npm_config_update_notifier";
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => key.toLowerCase() !== notifierKey));
+  env[notifierKey] = "false";
+  return env;
 }
 
 export function formatCommandFailure(command: string, args: string[], result: CommandResult): string {

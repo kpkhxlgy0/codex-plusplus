@@ -57,7 +57,7 @@ brew install kpkhxlgy0/codex-plusplus/codexplusplus
 codexplusplus install
 ```
 
-GitHub source installer:
+GitHub source installer (requires Node.js 24 or newer and npm):
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/kpkhxlgy0/codex-plusplus/master/install.sh | bash

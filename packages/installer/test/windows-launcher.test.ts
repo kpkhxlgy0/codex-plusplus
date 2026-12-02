@@ -44,7 +44,7 @@ async function withInstall(fn: (fixture: { root: string; appRoot: string; userRo
       "allowInspectElement:false,globalState:{},preloadPath:'preload.js'});\n");
     const archive = join(appRoot, "resources", "app.asar");
     const packed = spawnSync(process.execPath, ["--input-type=module", "-e",
-      "import asar from '@electron/asar'; await asar.createPackage(process.argv[1], process.argv[2]);",
+      "import * as asar from '@electron/asar'; await asar.createPackage(process.argv[1], process.argv[2]);",
       source, archive], { encoding: "utf8", windowsHide: true, timeout: 10_000 });
     assert.equal(packed.status, 0, packed.stderr);
     writeFileSync(join(appRoot, "ChatGPT.exe"), "test executable");

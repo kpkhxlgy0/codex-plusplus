@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import asar from "@electron/asar";
+import * as asar from "@electron/asar";
 import childProcess from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

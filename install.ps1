@@ -69,18 +69,26 @@ function Assert-ReplaceablePath([string]$Path) {
   }
 }
 
+function Invoke-InstallNpm {
+  $PreviousUpdateNotifier = $env:npm_config_update_notifier
+  try {
+    $env:npm_config_update_notifier = 'false'
+    & npm.cmd @args
+  } finally { $env:npm_config_update_notifier = $PreviousUpdateNotifier }
+}
+
 function Install-Dependencies([string]$Source, [bool]$Downloaded) {
   Write-Host "Installing dependencies..."
   Push-Location -LiteralPath $Source
   try {
     if (Test-Path -LiteralPath "package-lock.json") {
-      & npm.cmd ci --workspaces --include-workspace-root --ignore-scripts
+      Invoke-InstallNpm ci --workspaces --include-workspace-root --ignore-scripts
       if ($LASTEXITCODE -eq 0) { return }
       if (-not $Downloaded) { Fail "npm ci failed. The local lockfile has been preserved; fix the dependency error and retry." }
       [Console]::Error.WriteLine("npm ci failed; regenerating the downloaded lockfile and installing workspace dependencies.")
       Remove-Item -LiteralPath (Join-Path $Source "package-lock.json")
     }
-    & npm.cmd install --workspaces --include-workspace-root --ignore-scripts
+    Invoke-InstallNpm install --workspaces --include-workspace-root --ignore-scripts
     if ($LASTEXITCODE -ne 0) { Fail "npm install failed while installing codex-plusplus dependencies." }
   } finally { Pop-Location }
 }
@@ -89,19 +97,19 @@ function Build-Source([string]$Source) {
   Write-Host "Building codex-plusplus..."
   Push-Location -LiteralPath $Source
   try {
-    & npm.cmd run build
+    Invoke-InstallNpm run build
     if ($LASTEXITCODE -ne 0) { Fail "codex-plusplus build failed." }
   } finally { Pop-Location }
 }
 
-Require-Command node "Node.js 20+ is required but node was not found."
+Require-Command node "Node.js 24+ is required but node was not found."
 Require-Command npm.cmd "npm is required to build codex-plusplus."
 
 $NodeMajorText = & node -p "Number(process.versions.node.split('.')[0])"
 $NodeMajor = [int]$NodeMajorText
-if ($NodeMajor -lt 20) {
+if ($NodeMajor -lt 24) {
   $NodeVersion = & node -v
-  Fail "Node.js 20+ is required; found $NodeVersion."
+  Fail "Node.js 24+ is required; found $NodeVersion."
 }
 
 $LocalSource = if ($ScriptFile) { Split-Path -Parent ([IO.Path]::GetFullPath($ScriptFile)) } else { $null }
@@ -167,7 +175,7 @@ try {
   Write-Host "Finalizing workspace links..."
   Push-Location -LiteralPath $InstallDir
   try {
-    & npm.cmd install --workspaces --include-workspace-root --ignore-scripts
+    Invoke-InstallNpm install --workspaces --include-workspace-root --ignore-scripts
     if ($LASTEXITCODE -ne 0) {
       Fail "npm install failed while finalizing codex-plusplus workspace links."
     }

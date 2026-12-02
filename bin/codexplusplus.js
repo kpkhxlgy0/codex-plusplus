@@ -4,6 +4,11 @@ import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+if (Number(process.versions.node.split(".")[0]) < 24) {
+  console.error(`[!] Node.js 24+ is required; found ${process.version}.`);
+  process.exit(1);
+}
+
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const cli = join(root, "packages", "installer", "dist", "cli.js");
 
@@ -35,10 +40,20 @@ function installArgs() {
 }
 
 function runOrExit(command, args, label) {
+  const notifierKey = "npm_config_update_notifier";
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => key.toLowerCase() !== notifierKey));
+  env[notifierKey] = "false";
+  const windows = process.platform === "win32";
+  if (windows) {
+    // All npm arguments come from the fixed install and build steps above.
+    command = process.env.ComSpec || "cmd.exe";
+    args = ["/d", "/v:off", "/s", "/c", "npm.cmd", ...args];
+  }
   const result = spawnSync(command, args, {
     cwd: root,
+    env,
     stdio: "inherit",
-    shell: process.platform === "win32",
+    windowsVerbatimArguments: windows,
   });
   if (result.status === 0) return;
   const detail = result.error ? `: ${result.error.message}` : "";

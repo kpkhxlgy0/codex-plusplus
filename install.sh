@@ -47,12 +47,12 @@ resolve_sudo_home
 INSTALL_DIR="${CODEX_PLUSPLUS_SOURCE_DIR:-$HOME/.codex-plusplus/source}"
 
 if ! command -v node >/dev/null 2>&1; then
-  fail "Node.js 20+ is required but node was not found."
+  fail "Node.js 24+ is required but node was not found."
 fi
 
 NODE_MAJOR="$(node -p "Number(process.versions.node.split('.')[0])")"
-if [ "$NODE_MAJOR" -lt 20 ]; then
-  fail "Node.js 20+ is required; found $(node -v)."
+if [ "$NODE_MAJOR" -lt 24 ]; then
+  fail "Node.js 24+ is required; found $(node -v)."
 fi
 
 require_command npm "npm is required to build codex-plusplus from source."
@@ -157,10 +157,10 @@ NODE
 build_source() {
   local source="$1"
   local downloaded="$2"
-  local npm_command=(npm)
+  local npm_command=(env npm_config_update_notifier=false npm)
   if [ "$downloaded" != true ] && [ "$(id -u)" -eq 0 ] && [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ]; then
     require_command sudo "sudo is required to build the local source as $SUDO_USER."
-    npm_command=(sudo -u "$SUDO_USER" -- env "PATH=$PATH" "HOME=$HOME" npm)
+    npm_command=(sudo -u "$SUDO_USER" -- env "PATH=$PATH" "HOME=$HOME" npm_config_update_notifier=false npm)
   fi
   echo "Installing dependencies..."
   (

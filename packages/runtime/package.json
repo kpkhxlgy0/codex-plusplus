@@ -1,6 +1,6 @@
 {
   "name": "@codex-plusplus/runtime",
-  "version": "1.0.13",
+  "version": "1.0.14",
   "type": "commonjs",
   "main": "dist/main.js",
   "description": "In-app runtime: discovers tweaks, injects settings UI, hot-reloads.",
@@ -13,8 +13,8 @@
   },
   "devDependencies": {
     "@types/node": "^22.19.17",
-    "electron": "^41.3.0",
-    "esbuild": "^0.28.0",
+    "electron": "^42.11.18",
+    "esbuild": "^0.28.2",
     "typescript": "^5.6.0"
   },
   "license": "MIT"

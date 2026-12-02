@@ -16,7 +16,7 @@ const bash = bashCandidates.find((candidate) => {
   return result.status === 0 && (process.platform !== "win32" || /cygwin|msys/iu.test(result.stdout));
 });
 
-type Event = { command: string; cwd: string; args: string[]; marker?: string; effectiveUser?: string };
+type Event = { command: string; cwd: string; args: string[]; marker?: string; effectiveUser?: string; npmUpdateNotifier?: string };
 
 function bashPath(path: string) {
   return process.platform === "win32" ? path.replace(/\\/gu, "/").replace(/^([A-Za-z]):/u, (_, drive: string) => `/${drive.toLowerCase()}`) : path;
@@ -60,7 +60,7 @@ function fixture() {
 const fs = require("node:fs");
 const path = require("node:path");
 const [command, ...args] = process.argv.slice(2);
-fs.appendFileSync(process.env.FIXTURE_EVENTS, JSON.stringify({ command, args, cwd: process.cwd(), effectiveUser: process.env.FIXTURE_EFFECTIVE_USER }) + "\\n");
+fs.appendFileSync(process.env.FIXTURE_EVENTS, JSON.stringify({ command, args, cwd: process.cwd(), effectiveUser: process.env.FIXTURE_EFFECTIVE_USER, npmUpdateNotifier: process.env.npm_config_update_notifier }) + "\\n");
 if (command === "boundary") {
   for (const arg of args.filter(arg => !arg.startsWith("-"))) {
     const target = path.resolve(arg);
@@ -72,6 +72,7 @@ if (command === "boundary") {
   fs.copyFileSync(process.env.FIXTURE_ARCHIVE, output);
   if (process.env.FIXTURE_CHANGE_AFTER_DOWNLOAD) fs.mkdirSync(process.env.FIXTURE_CHANGE_AFTER_DOWNLOAD, { recursive: true });
 } else if (command === "npm") {
+  console.error("npm warn fixture dependency warning");
   if (args[0] === "ci" && process.env.FIXTURE_FAIL_CI === "1") process.exit(19);
   if (args[0] === "run" && args[1] === "build") {
     fs.mkdirSync("packages/installer/dist", { recursive: true });
@@ -127,6 +128,8 @@ test("Bash source bootstrap uses its file location, rebuilds local edits, and fo
     assert.deepEqual(events.map((event) => event.command), ["npm", "npm", "installer"]);
     assert.deepEqual(events[0].args, ["ci", "--workspaces", "--include-workspace-root", "--ignore-scripts"]);
     assert.deepEqual(events[1].args, ["run", "build"]);
+    assert.ok(events.filter(event => event.command === "npm").every(event => event.npmUpdateNotifier === "false"));
+    assert.match(result.stderr, /npm warn fixture dependency warning/);
     assert.equal(resolve(events[0].cwd), f.local);
     assert.equal(events[2].marker, "local edits");
     assert.deepEqual(events[2].args, ["install", "--app", "an app with spaces", "--verbose"]);
@@ -194,6 +197,7 @@ for (const failCi of [false, true]) {
       const events = f.events();
       const npmEvents = events.filter((event) => event.command === "npm");
       assert.deepEqual(npmEvents.map((event) => event.effectiveUser), failCi ? ["fixture-user"] : ["fixture-user", "fixture-user"]);
+      assert.ok(npmEvents.every(event => event.npmUpdateNotifier === "false"));
       assert.deepEqual(events.filter((event) => event.command === "sudo").map((event) => event.args.slice(0, 4)), failCi ? [["-u", "fixture-user", "--", "env"]] : [["-u", "fixture-user", "--", "env"], ["-u", "fixture-user", "--", "env"]]);
       assert.equal(events.some((event) => event.command === "chown"), false, "the existing checkout must not be recursively chowned");
       assert.deepEqual(events.filter((event) => event.command === "installer").map((event) => event.effectiveUser), failCi ? [] : ["root"]);

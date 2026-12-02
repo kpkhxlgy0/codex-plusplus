@@ -1,5 +1,5 @@
 import kleur from "kleur";
-import asar from "@electron/asar";
+import * as asar from "@electron/asar";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir, platform } from "node:os";

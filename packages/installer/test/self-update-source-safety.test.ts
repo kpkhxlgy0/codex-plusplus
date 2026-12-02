@@ -11,7 +11,7 @@ import { create as createTar } from "tar";
 import { assertSafeSourceReplacement } from "../src/source-replacement";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
-type Event = { kind: string; args?: string[]; url?: string; marker?: string };
+type Event = { kind: string; args?: string[]; url?: string; marker?: string; notifierValues?: string[] };
 
 function sourceTree(root: string, marker: string): void {
   for (const file of ["bin/codexplusplus.js", "packages/installer/src/cli.ts", "packages/runtime/src/main.ts"]) {
@@ -62,8 +62,10 @@ const realSpawnSync = childProcess.spawnSync;
 // Only package installation/build and remote HTTP are faked. Filesystem
 // replacement, source discovery, archive extraction, state, and repair are real.
 childProcess.spawnSync = (command, args, options) => {
-  if (command === "npm" || command === "npm.cmd") {
-    record({ kind: "npm", args });
+  if (command === "npm" || command === "npm.cmd" || args[4] === "npm.cmd") {
+    const env = options.env ?? process.env;
+    const notifierValues = Object.entries(env).filter(([key]) => key.toLowerCase() === "npm_config_update_notifier").map(([, value]) => value);
+    record({ kind: "npm", args, notifierValues });
     return { status: 0, signal: null, stdout: "", stderr: "" };
   }
   return realSpawnSync(command, args, options);
@@ -237,12 +239,15 @@ for (const changed of ["source", "previous", "failed"] as const) {
 test("repair failure rolls back a downloaded source update", async t => {
   const f = await fixture(t);
   sourceTree(`${f.source}.failed`, "older failed source");
-  const result = f.run({}, { FIXTURE_FAIL_REPAIR: "1" });
+  const result = f.run({}, { FIXTURE_FAIL_REPAIR: "1", NPM_CONFIG_UPDATE_NOTIFIER: "true" });
   assert.equal(result.status, 1, result.stdout + result.stderr);
   assert.equal(readFileSync(join(f.source, "marker.txt"), "utf8"), "local edits");
   assert.equal(readFileSync(join(`${f.source}.failed`, "marker.txt"), "utf8"), "downloaded source");
   assert.equal(existsSync(`${f.source}.previous`), false);
   assert.equal(f.state().status, "failed");
+  const npmCalls = f.events().filter(event => event.kind === "npm");
+  assert.ok(npmCalls.some(event => event.args?.includes("run")));
+  for (const call of npmCalls) assert.deepEqual(call.notifierValues, ["false"]);
 });
 
 test("rollback preserves a Git backup introduced by repair", async t => {

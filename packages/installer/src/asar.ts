@@ -6,7 +6,7 @@
  * (the leading length-prefixed JSON blob), not the entire file. @electron/asar
  * exposes this via `getRawHeader()`.
  */
-import asar from "@electron/asar";
+import * as asar from "@electron/asar";
 import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync, cpSync, existsSync, renameSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
