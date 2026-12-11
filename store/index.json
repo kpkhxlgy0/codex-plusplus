@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-28T14:04:52.261Z",
+  "generatedAt": "2026-12-11T12:44:09.602Z",
   "entries": [
     {
       "id": "co.sakushi.add-project-by-path",
@@ -573,7 +573,7 @@
       "manifest": {
         "id": "com.kpk.session-stats",
         "name": "Session Stats",
-        "version": "0.6.0",
+        "version": "0.6.1",
         "githubRepo": "kpkhxlgy0/session-stats",
         "homepage": "https://github.com/kpkhxlgy0/session-stats",
         "iconUrl": "https://raw.githubusercontent.com/kpkhxlgy0/session-stats/v0.1.0/icon.svg",
@@ -593,11 +593,11 @@
         ]
       },
       "repo": "kpkhxlgy0/session-stats",
-      "approvedCommitSha": "6ed48a2075c1140052b78978a05d048f745edf80",
-      "approvedAt": "2026-11-13T02:02:58.461Z",
+      "approvedCommitSha": "10e6e2123e4924763adb97c24536cf0b71bc93bf",
+      "approvedAt": "2026-12-11T12:44:09.602Z",
       "approvedBy": "kpkhxlgy0",
-      "releaseUrl": "https://github.com/kpkhxlgy0/session-stats/releases/tag/v0.6.0",
-      "reviewUrl": "https://github.com/kpkhxlgy0/session-stats/commit/6ed48a2075c1140052b78978a05d048f745edf80"
+      "releaseUrl": "https://github.com/kpkhxlgy0/session-stats/releases/tag/v0.6.1",
+      "reviewUrl": "https://github.com/kpkhxlgy0/session-stats/commit/10e6e2123e4924763adb97c24536cf0b71bc93bf"
     },
     {
       "id": "com.kpk.daily-usage",
