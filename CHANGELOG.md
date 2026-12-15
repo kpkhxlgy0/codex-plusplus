@@ -4,6 +4,10 @@ All notable changes to codex-plusplus are documented here.
 
 This project uses semver for the installer, runtime, SDK, and published CLI package. Tweak authors should also use semver release tags so the manager can compare installed and available versions.
 
+## 1.0.15
+
+- Restore Config, Tweaks, Tweak Store, and registered tweak pages in the redesigned Codex Settings sidebar. [Full release notes](docs/releases/1.0.15.md)
+
 ## 1.0.13
 
 - Restore Config, Tweaks, Tweak Store, and registered tweak pages when Codex opens full-screen Settings from inside the app or from the system menu.

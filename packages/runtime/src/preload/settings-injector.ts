@@ -268,7 +268,7 @@ const SETTINGS_DIALOG = '[role="dialog"].settings-dialog';
 const SETTINGS_NAV = "[data-settings-nav-scroll-container]";
 const SHELL_PAGE = "[data-app-shell-frame],[data-app-shell-active-page],[data-app-shell-shared-local-frame]";
 const SHELL_LAYOUT = "[data-app-shell-workspace-row],[data-app-shell-workspace]";
-const SHELL_SIDEBAR = "[data-app-shell-left-panel-appearance]";
+const SHELL_SIDEBAR = "[data-app-shell-left-panel-appearance],aside.app-shell-left-panel";
 let layoutObserver: MutationObserver | null = null;
 let sidebarObserver: MutationObserver | null = null;
 let settingsObserver: MutationObserver | null = null;

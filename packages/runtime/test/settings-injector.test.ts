@@ -386,6 +386,48 @@ test("native full-screen Settings opens on frame swaps and late sidebar mounts",
   }
 });
 
+test("a class-only shell sidebar picks up Settings navigation without a route change", async () => {
+  const f = createNativeSettingsShellFixture();
+  try {
+    const { chatFrame, settings, settingsFrame } = f;
+    const { document } = f.window;
+    const panel = document.createElement("aside");
+    panel.className = "app-shell-left-panel";
+    panel.innerHTML = '<div data-sidebar-navigation-root><nav aria-label="Settings"></nav></div>';
+    settings.querySelector("[data-app-shell-workspace]")!.replaceWith(panel);
+    settings.setAttribute("data-app-shell-workspace", "true");
+    f.injector.registerPage("test", { id: "test", name: "Test", version: "1.0.0" }, {
+      id: "test:page", title: "Test page", render: (root: HTMLElement) => { root.textContent = "Test content"; },
+    });
+    f.injector.startSettingsInjector();
+    chatFrame.replaceWith(settingsFrame);
+    await f.settle();
+    assert.equal(settings.querySelector(settingsNavGroup), null);
+
+    panel.querySelector("nav")!.innerHTML = `
+      <div id="sidebar" data-settings-nav-scroll-container class="overflow-y-auto">
+        <button>Account</button><button>Appearance</button><button>Personalization</button>
+      </div>`;
+    await f.settle();
+    assertSettingsNavigation(panel);
+    panel.querySelector<HTMLButtonElement>('[data-codexpp="nav-page-test:page"]')!.click();
+    const main = settings.querySelector("#main-content")!;
+    assert.ok(main.querySelector('[data-codexpp="tweaks-panel"]')?.textContent?.includes("Test content"));
+
+    // 复用当前布局切回聊天时，正文更新不应再触发设置检测。
+    panel.replaceChildren(chatFrame.querySelector("nav")!);
+    await f.settle();
+    assert.equal(panel.querySelector(settingsNavGroup), null);
+    assert.equal(document.documentElement.dataset.codexppSettingsSurface, "false");
+    const takeReads = watchSettingsDomWork(f.window);
+    main.append(document.createElement("article"));
+    await f.settle();
+    assert.deepEqual(takeReads(), quietSettingsDomWork);
+  } finally {
+    f.dom.window.close();
+  }
+});
+
 test("leaving an empty marked Settings sidebar releases observation of the reused chat row", async () => {
   const f = createNativeSettingsShellFixture();
   try {
