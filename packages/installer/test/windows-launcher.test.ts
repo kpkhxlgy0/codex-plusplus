@@ -133,6 +133,35 @@ test("launcher uses exact registered package and forwards arguments without eval
   });
 });
 
+test("launcher selects App when Skydive shares the desktop executable", windowsOnly, async () => {
+  await withInstall(async ({ appRoot, userRoot }) => {
+    await repair({ quiet: true, app: appRoot });
+    const launcher = join(userRoot, "bin", "launch-packaged-chatgpt.ps1");
+    const apps = '<Application Id="Skydive" Executable="app/ChatGPT.exe" />' +
+      '<Application Id="App" Executable="app/ChatGPT.exe" />';
+    const result = powershell(packageStubs(packageName, apps) + `& ${quote(launcher)}`);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), {
+      PackageFamilyName: "Test.Codex_testpublisher", AppId: "App",
+      Command: join(appRoot, "ChatGPT.exe"),
+    });
+  });
+});
+
+test("launcher rejects ambiguous matches when App points to a different executable", windowsOnly, async () => {
+  await withInstall(async ({ appRoot, userRoot }) => {
+    await repair({ quiet: true, app: appRoot });
+    const launcher = join(userRoot, "bin", "launch-packaged-chatgpt.ps1");
+    const apps = '<Application Id="App" Executable="app/Other.exe" />' +
+      '<Application Id="First" Executable="app/ChatGPT.exe" />' +
+      '<Application Id="Second" Executable="app/ChatGPT.exe" />';
+    const result = powershell(packageStubs(packageName, apps) + `& ${quote(launcher)}`);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Cannot identify the matching/i);
+    assert.equal(result.stdout.trim(), "");
+  });
+});
+
 test("an unavailable Desktop does not block repair or the Start Menu launcher", windowsOnly, async () => {
   await withInstall(async ({ appRoot, userRoot }) => {
     mkdirSync(process.env.USERPROFILE!, { recursive: true });
@@ -165,12 +194,13 @@ test("launcher refuses mismatched packages and follows refreshed install state",
   });
 });
 
-function packageStubs(fullName: string): string {
+function packageStubs(fullName: string, apps = '<Application Id="TestApp" Executable="app/ChatGPT.exe" />'): string {
+  const manifest = `<Package><Applications>${apps}</Applications></Package>`;
   return `$ErrorActionPreference = 'Stop'
 function Get-AppxPackage { [PSCustomObject]@{
   Name='Test.Codex'; PackageFullName=${quote(fullName)}; PackageFamilyName='Test.Codex_testpublisher'
 } }
-function Get-AppxPackageManifest { [xml]'<Package><Applications><Application Id="TestApp" Executable="app/ChatGPT.exe" /></Applications></Package>' }
+function Get-AppxPackageManifest { [xml]${quote(manifest)} }
 function Invoke-CommandInDesktopPackage {
   param($PackageFamilyName, $AppId, $Command, $Args)
   $PSBoundParameters | ConvertTo-Json -Compress

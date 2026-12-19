@@ -99,6 +99,10 @@ try {
     $apps = @($manifest.Package.Applications.Application | Where-Object {
         ($_.Executable -replace '/', '\') -eq ('app\' + $executableName)
     })
+    # Some Store packages register both App and Skydive for ChatGPT.exe.
+    if ($apps.Count -gt 1) {
+        $apps = @($apps | Where-Object { $_.Id -eq 'App' })
+    }
     if ($apps.Count -ne 1) {
         throw 'Cannot identify the matching ChatGPT application in the installed package. Run codexplusplus repair.'
     }
