@@ -1,6 +1,6 @@
 {
   "name": "codex-plusplus",
-  "version": "1.0.16",
+  "version": "1.0.17",
   "description": "Installer CLI for codex-plusplus tweak system",
   "type": "module",
   "repository": {
@@ -32,13 +32,12 @@
     "@codex-plusplus/sdk": "*",
     "@electron/asar": "4.3.2",
     "kleur": "^4.1.5",
-    "plist": "^3.1.0",
+    "plist": "^6.0.1",
     "prompts": "^2.4.2",
     "sade": "^1.8.1",
     "tar": "^8.0.5"
   },
   "devDependencies": {
-    "@types/plist": "^3.0.5",
     "@types/prompts": "^2.4.9",
     "@types/tar": "^6.1.13",
     "tsx": "^4.23.15",

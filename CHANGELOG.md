@@ -4,6 +4,10 @@ All notable changes to codex-plusplus are documented here.
 
 This project uses semver for the installer, runtime, SDK, and published CLI package. Tweak authors should also use semver release tags so the manager can compare installed and available versions.
 
+## 1.0.17
+
+- Update `plist` to 6.0.1 to resolve a high-severity npm advisory. The installer now rejects blank files and non-dictionary values before writing macOS app metadata. [Full release notes](docs/releases/1.0.17.md)
+
 ## 1.0.16
 
 - Fix the Windows Codex++ shortcut failing to open when the Microsoft Store package registers both App and Skydive for the same executable. [Full release notes](docs/releases/1.0.16.md)

@@ -4,7 +4,7 @@
  * binary plist we shell out to `plutil -convert xml1` on macOS.
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import plist from "plist";
+import * as plist from "plist";
 import { execFileSync } from "node:child_process";
 import { platform } from "node:os";
 
@@ -20,7 +20,16 @@ export function readPlist(path: string): Plist {
     execFileSync("plutil", ["-convert", "xml1", path]);
     raw = readFileSync(path);
   }
-  return plist.parse(raw.toString("utf8")) as Plist;
+  // Avoid plist's OpenStep fallback, which can turn whitespace into an empty dictionary.
+  const xml = raw.toString("utf8");
+  const value = xml.trimStart().startsWith("<") ? plist.parse(xml) : null;
+  if (
+    value === null || typeof value !== "object" || Array.isArray(value) ||
+    value instanceof Date || value instanceof Uint8Array
+  ) {
+    throw new Error(`Expected an XML plist dictionary at ${path}.`);
+  }
+  return value;
 }
 
 export function writePlist(path: string, value: Plist): void {

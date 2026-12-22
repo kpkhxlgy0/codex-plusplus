@@ -5,11 +5,50 @@ import { join } from "node:path";
 import test from "node:test";
 import { writeFuse } from "../src/fuses";
 import { inferCodexChannel, locateCodex, resolveLinuxInstall } from "../src/platform";
+import { readPlist, writePlist } from "../src/plist";
 
 test("inferCodexChannel detects stable and beta metadata", () => {
   assert.equal(inferCodexChannel("com.openai.codex", "Codex"), "stable");
   assert.equal(inferCodexChannel("com.openai.codex.beta", "Codex (Beta)"), "beta");
   assert.equal(inferCodexChannel(null, "Codex (Beta)"), "beta");
+});
+
+test("Info.plist preserves bundle metadata when writing an integrity entry", () => {
+  withTempDir((root) => {
+    const path = join(root, "Info.plist");
+    writeFileSync(path, `<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>CFBundleName</key><string>Codex &amp; Test</string>
+  <key>Flags</key><array><true/><integer>7</integer></array>
+  <key>Data</key><data>AQID</data>
+</dict></plist>`);
+    const info = readPlist(path);
+    const integrity = { "Resources/app.asar": { algorithm: "SHA256", hash: "abcd" } };
+    writePlist(path, { ...info, ElectronAsarIntegrity: integrity });
+    assert.match(readFileSync(path, "utf8"), /^<\?xml/);
+    const updated = readPlist(path);
+    assert.equal(updated.CFBundleName, "Codex & Test");
+    assert.deepEqual(updated.Flags, [true, 7]);
+    assert.deepEqual(updated.Data, new Uint8Array([1, 2, 3]));
+    assert.deepEqual(updated.ElectronAsarIntegrity, integrity);
+  });
+});
+
+test("Info.plist rejects non-XML input and non-dictionary roots", () => {
+  withTempDir((root) => {
+    const path = join(root, "Info.plist");
+    for (const input of [
+      "   ",
+      "{ CFBundleName = Codex; }",
+      "<plist><string>Codex</string></plist>",
+      "<plist><array/></plist>",
+      "<plist><data>AQID</data></plist>",
+      "<plist><date>2026-01-01T00:00:00Z</date></plist>",
+    ]) {
+      writeFileSync(path, input);
+      assert.throws(() => readPlist(path), /XML plist dictionary/, input);
+    }
+  });
 });
 
 test("locateCodex reads beta bundle metadata from override path on macOS", { skip: process.platform !== "darwin" }, () => {

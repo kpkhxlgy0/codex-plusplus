@@ -1,7 +1,7 @@
 {
   "name": "codex-plusplus",
   "private": true,
-  "version": "1.0.16",
+  "version": "1.0.17",
   "license": "MIT",
   "description": "Tweak system for the OpenAI Codex desktop app",
   "type": "module",
@@ -39,7 +39,7 @@
   "dependencies": {
     "@electron/asar": "4.3.2",
     "kleur": "^4.1.5",
-    "plist": "^3.1.0",
+    "plist": "^6.0.1",
     "prompts": "^2.4.2",
     "sade": "^1.8.1",
     "tar": "^8.0.5"
