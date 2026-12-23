@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T05:41:08.890Z",
+  "generatedAt": "2026-12-23T07:50:56.013Z",
   "entries": [
     {
       "id": "co.sakushi.add-project-by-path",
@@ -631,6 +631,36 @@
       "approvedBy": "kpkhxlgy0",
       "releaseUrl": "https://github.com/kpkhxlgy0/daily-usage/releases/tag/v0.4.2",
       "reviewUrl": "https://github.com/kpkhxlgy0/daily-usage/commit/3f60d6049cf4cfad746842e62ce7b111090c7606"
+    },
+    {
+      "id": "com.kpk.fork-tree",
+      "manifest": {
+        "id": "com.kpk.fork-tree",
+        "name": "Fork Tree",
+        "version": "0.1.0",
+        "githubRepo": "kpkhxlgy0/fork-tree",
+        "homepage": "https://github.com/kpkhxlgy0/fork-tree",
+        "iconUrl": "./icon.svg",
+        "description": "侧栏按原会话归组 Fork，悬停显示折叠按钮，支持多级缩进，保留原始标题。",
+        "author": "kpkhxlgy0",
+        "scope": "both",
+        "main": "index.js",
+        "minRuntime": "1.0.17",
+        "tags": [
+          "ui",
+          "sidebar",
+          "fork"
+        ],
+        "permissions": [
+          "ipc"
+        ]
+      },
+      "repo": "kpkhxlgy0/fork-tree",
+      "approvedCommitSha": "af31688dc899b80750728b9448f68b942eb3ac31",
+      "approvedAt": "2026-12-23T07:50:56.013Z",
+      "approvedBy": "kpkhxlgy0",
+      "releaseUrl": "https://github.com/kpkhxlgy0/fork-tree/releases/tag/v0.1.0",
+      "reviewUrl": "https://github.com/kpkhxlgy0/fork-tree/commit/af31688dc899b80750728b9448f68b942eb3ac31"
     }
   ]
 }
